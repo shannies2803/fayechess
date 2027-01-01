@@ -174,6 +174,44 @@ function readiness(who){
 
 /* ---------- parent dashboard ---------- */
 function parentGate(cb){ const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 7); const ans = prompt('Grown-ups only: what is ' + a + ' \u00D7 ' + b + '?'); if (ans !== null && +ans === a * b) cb(); }
+
+// One-page printable weekly summary (opens in a new tab; on iPad use Share -> Print / Save to Files, on a computer Print -> Save as PDF).
+function weeklyReportHtml(){
+  const root = C.root(); const bc = C.bootcamp(); const t = root.parent.tournament || {};
+  const bar = (v, max, cls) => '<i class="' + cls + '" style="width:' + Math.max(2, Math.round(100 * Math.min(v, max) / (max || 1))) + '%"></i>';
+  let kids = '';
+  for (const who of ['faye', 'philip']){
+    const k = root.kids[who]; const rd = readiness(who); const w = k.weekly[k.weekly.length - 1];
+    const days7 = [...Array(7)].map((_, i) => C.addDays(today(), -6 + i));
+    const mins = days7.map(d => { const x = k.sessions.find(y => y.date === d); return x ? Math.round(x.seconds / 60) : 0; });
+    const done = days7.map(d => !!(k.missions[d] && k.missions[d].done));
+    const g7 = k.games.filter(g => g.analysed && C.daysBetween(g.date, today()) < 7);
+    const themes = {}; for (const g of k.games.filter(g => g.analysed)) for (const it of g.analysed.items) if (it.sev !== 'inaccuracy') themes[it.theme] = (themes[it.theme] || 0) + 1;
+    const recurring = Object.entries(themes).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const mastered = C.SKILLS[who].filter(([id]) => k.skills[id] && k.skills[id].mastered).length; const total = C.SKILLS[who].length;
+    const working = C.SKILLS[who].filter(([id]) => k.skills[id] && k.skills[id].attempts.length && !k.skills[id].mastered).map(([, n]) => n).slice(0, 6);
+    const errLabel = who === 'faye' ? 'Pieces lost for nothing per game' : 'Blunders per game';
+    const errAvg = g7.length ? (g7.reduce((a, g) => a + (who === 'faye' ? g.analysed.unnecessary : g.analysed.blunders), 0) / g7.length).toFixed(1) : '\u2014';
+    kids += '<section class="kid"><h2>' + esc(k.name) + ' <span class="tag ' + (rd.label === 'On track' ? 'ok' : rd.label === 'Needs work' ? 'bad' : '') + '">' + esc(rd.label) + '</span></h2>' +
+      '<div class="row3"><div class="stat"><b>' + done.filter(Boolean).length + '/7</b><span>missions done</span></div><div class="stat"><b>' + mins.reduce((a, b) => a + b, 0) + '</b><span>active minutes</span></div><div class="stat"><b>' + (w ? w.score + '%' : '\u2014') + '</b><span>weekly check' + (w && w.stalled ? ' (stalled)' : '') + '</span></div></div>' +
+      '<div class="week">' + days7.map((d, i) => '<div class="day ' + (done[i] ? 'on' : '') + '"><em>' + 'MTWTFSS'[(new Date(d).getDay() + 6) % 7] + '</em><span>' + (mins[i] || '') + '</span></div>').join('') + '</div>' +
+      '<p><b>' + errLabel + ':</b> ' + errAvg + ' (' + g7.length + ' game' + (g7.length === 1 ? '' : 's') + ' this week)</p>' +
+      '<p><b>Recurring mistakes:</b> ' + (recurring.length ? recurring.map(([th, n]) => esc(A.THEME_LABEL[th] || th) + ' \u00D7' + n).join(', ') : 'no analysed games yet') + '</p>' +
+      '<p><b>Skills mastered:</b> ' + mastered + ' of ' + total + '<span class="bar">' + bar(mastered, total, 'ok') + '</span></p>' +
+      (working.length ? '<p><b>Working on:</b> ' + working.map(esc).join(', ') + '</p>' : '') +
+      (w && w.weak.length ? '<p><b>Focus next week:</b> ' + w.weak.map(x => esc(C.SKILL_NAME[x] || x)).join(', ') + '</p>' : '') +
+      '<p><b>Next actions:</b></p><ul>' + nextActions(who).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>';
+  }
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess \u2014 week of ' + weekKey() + '</title><style>' +
+    'body{font:15px/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#222;margin:0;padding:24px;background:#fff}h1{font-size:22px;margin:0 0 4px}.sub{color:#666;margin:0 0 18px}' +
+    '.kid{border:1px solid #ddd;border-radius:12px;padding:14px 18px;margin:0 0 16px;page-break-inside:avoid}h2{font-size:19px;margin:0 0 10px}.tag{font-size:12px;border-radius:10px;padding:2px 8px;background:#eee;vertical-align:middle}.tag.ok{background:#d9f2dc}.tag.bad{background:#fde0dc}' +
+    '.row3{display:flex;gap:12px;margin:0 0 10px}.stat{flex:1;background:#f6f6f6;border-radius:10px;padding:8px 10px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#666}' +
+    '.week{display:flex;gap:6px;margin:0 0 10px}.day{flex:1;text-align:center;border-radius:8px;padding:6px 0;background:#f1f1f1;font-size:12px}.day.on{background:#c9ebcd}.day em{display:block;font-style:normal;font-weight:700}.day span{color:#555}' +
+    'p{margin:6px 0}ul{margin:2px 0 0 18px}.bar{display:inline-block;width:140px;height:9px;background:#eee;border-radius:5px;vertical-align:middle;margin-left:8px;overflow:hidden}.bar i{display:block;height:100%;background:#5cb85c}' +
+    '.print{position:fixed;right:16px;top:16px;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid #ccc;background:#fff}@media print{.print{display:none}body{padding:0}}</style></head><body>' +
+    '<button class="print" onclick="window.print()">Print / Save as PDF</button><h1>\u265F\uFE0F Chess \u2014 week of ' + weekKey() + '</h1><p class="sub">' + (bc ? (bc.after ? 'The competition has passed' : bc.daysLeft + ' days to the competition' + (t.date ? ' (' + esc(t.date) + ')' : '')) + ' \u00B7 ' : '') + 'Generated ' + today() + ' on this device. Readiness is computed only from the numbers shown; puzzle estimates are not official ratings.</p>' +
+    kids + '</body></html>';
+}
 function parentDashboard(){
   const root = C.root(); const el = $('#stage'); const t = root.parent.tournament || {};
   let html = '<div class="stagehead"><button class="back" id="pBack">\u2190</button><h2>\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} Parent dashboard</h2></div>';
@@ -198,12 +236,14 @@ function parentDashboard(){
       '<p><b>Next actions:</b> ' + nextActions(who).map(x => '<span class="tag">' + esc(x) + '</span>').join(' ') + '</p>' +
       '<label>Daily practice limit (minutes) <input type="number" min="5" max="180" id="lim_' + who + '" value="' + root.parent.limits[who] + '"></label></div>';
   }
-  html += '<div class="card"><b>Weekly one-minute report</b><pre class="report">' + esc(weeklyReport()) + '</pre><button class="pill" id="pCopy">Copy report</button></div>';
+  html += '<div class="card"><b>Weekly one-minute report</b><pre class="report">' + esc(weeklyReport()) + '</pre><div class="row"><button class="pill" id="pCopy">Copy text</button><button class="pill" id="pPrint">\u{1F4C4} One-page summary</button>' + (navigator.share ? '<button class="pill" id="pShare">Share\u2026</button>' : '') + '</div><p class="tiny">The one-page summary opens in a new tab: on the iPad use Share \u2192 Print or Save to Files; on a computer, Print \u2192 Save as PDF.</p></div>';
   html += '<div class="card"><b>Backup</b><div class="row"><button class="pill" id="pExp">\u2B07\uFE0F Download backup</button><label class="pill filepill" for="pImp">\u2B06\uFE0F Restore from backup</label><input type="file" id="pImp" accept=".json" class="sr"></div><p class="tiny">Includes Knight School and Touch Move progress on this device. Progress lives on this iPad only \u2014 download a backup now and then.</p></div>';
   el.innerHTML = html; $('#pBack').onclick = window.App.home;
   $('#pSaveT').onclick = () => { root.parent.tournament = { date: $('#pDate').value || null, rounds: +$('#pRounds').value || null, base: $('#pBase').value ? +$('#pBase').value * 60 : null, inc: $('#pInc').value ? +$('#pInc').value : 0, rules: $('#pRules').value }; C.save(); $('#pTMsg').textContent = 'Saved.'; setTimeout(parentDashboard, 400); };
   for (const who of ['faye', 'philip']) $('#lim_' + who).onchange = e => { root.parent.limits[who] = Math.max(5, +e.target.value || 20); C.save(); };
   $('#pCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(weeklyReport());
+  $('#pPrint').onclick = () => { const w = window.open('', '_blank'); if (!w) return alert('Please allow pop-ups for this page.'); w.document.open(); w.document.write(weeklyReportHtml()); w.document.close(); };
+  if ($('#pShare')) $('#pShare').onclick = () => navigator.share({ title: 'Chess \u2014 week of ' + weekKey(), text: weeklyReport() }).catch(() => {});
   $('#pExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([C.exportAll()], { type: 'application/json' })); a.download = 'chess-academy-backup-' + today() + '.json'; a.click(); };
   $('#pImp').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (!confirm('Replace everything on this device with the backup?')) return; C.importAll(await f.text()); location.reload(); };
 }
@@ -249,6 +289,6 @@ const App = {
     for (const [sk, name] of T.THEMES_UI){ const st = C.skillStatus(sk); const b = document.createElement('button'); b.className = 'world ' + (st.cls === 'mastered' ? 'done' : ''); b.innerHTML = '<span class="emoji">' + ({ mastered: '\u2B50', learned: '\u{1F4D8}', learning: '\u270F\uFE0F', none: '\u25CB' }[st.cls]) + '</span><span class="t"><b>' + name + '</b><small>' + st.label + (st.acc !== null ? ' \u00B7 ' + st.acc + '% (' + st.n + ')' : '') + '</small></span>'; b.onclick = () => T.tacticsSession({ n: 8, skills: [sk], back: App.tacticsMenu }); $('#taList').appendChild(b); }
   }
 };
-window.App = App; window.Program = { diagnostic, missionScreen, runPart, tournamentHome, weeklyAssessment, weeklyDue, parentDashboard, readiness, weeklyReport, AREAS, ETIQUETTE, CASTLE_FENS };
+window.App = App; window.Program = { weeklyReportHtml, diagnostic, missionScreen, runPart, tournamentHome, weeklyAssessment, weeklyDue, parentDashboard, readiness, weeklyReport, AREAS, ETIQUETTE, CASTLE_FENS };
 document.addEventListener('DOMContentLoaded', App.start);
 })();

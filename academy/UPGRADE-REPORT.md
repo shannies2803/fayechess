@@ -60,6 +60,10 @@ Also: Chess Kingdom (10 levels, each with a scripted visual demo, guided practic
 - Generator `tools/gen/gen_endgames.py` takes `OUT`; the wrong-bishop draw was left out because the lite engine does not score it as a draw at depth 22.
 - Tests: node **11,302 passed**, browser smoke **45 passed**.
 
-## 7. Deploy
+## 7. Round 4 (1 Jan 2027, night)
+
+- **Parent dashboard → One-page summary**: a printable weekly page per child (missions per day, active minutes, weekly check, mistakes per game, recurring themes, skills mastered, what they are working on, next actions). Opens in a new tab: iPad Share → Print / Save to Files; computer Print → Save as PDF. A Share… button uses the system share sheet where available. Nothing leaves the device unless you share it.
+
+## 8. Deploy
 
 Netlify publishes `main` automatically. This upgrade is on branch `chess-academy` as a pull request; merging it deploys `/academy/` and the two new links.
