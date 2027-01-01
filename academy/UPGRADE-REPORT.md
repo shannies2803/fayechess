@@ -37,7 +37,7 @@ Also: Chess Kingdom (10 levels, each with a scripted visual demo, guided practic
 
 ## 4. Remaining limitations (honest list)
 
-- **Content volume**: 660 blunder positions, ~430 Kingdom positions, 240 Philip special positions, 23 endgames. Enough for weeks, not months; regenerate with larger limits in `tools/gen/gen_bank.py` when needed.
+- **Content volume** (after round 2): 2,640 blunder positions, ~1,500 Kingdom positions, 960 Philip special positions (traps / no-tactic / defence), 23 endgames, 3,190 Lichess lines. Enough for several months. To add more: `SCALE=3 SEED=<new> OUT=bank3.json python3 -I tools/gen/gen_bank.py` then `node tools/merge_bank.js bank3.json` (unseen positions only are added; the test suite re-verifies every item).
 - **Analysis depth** is tuned for an iPad (depth 11–13, lite network): a 40-move game takes roughly a minute; it runs in a worker and the page stays usable, but the review screen waits for it.
 - **Imports**: Chess.com and Lichess are fetched client-side from their public APIs (username needed; private/anonymous games cannot be fetched). Pasted PGN works for anything else.
 - **Readiness** is a rule-of-thumb from evidence, not a prediction; internal estimates are explicitly not ratings.
@@ -45,6 +45,15 @@ Also: Chess Kingdom (10 levels, each with a scripted visual demo, guided practic
 - **Positional explanations** are template-based (best move + what it does); tactical and material explanations are exact.
 - Not built: multiplayer, cloud sync (progress stays on the device, as on the existing pages — use Backup on the parent page), video content.
 
-## 5. Deploy
+## 5. Round 2 (1 Jan 2027, afternoon)
+
+- **Tactics (Philip)**: the theme, sub-themes and puzzle rating are hidden until the puzzle is finished — in a tournament nobody says "look for a fork". The side panel shows only who is to move; the theme is revealed with the result.
+- **Home**: mission streak strip (🔥 current streak · ✅ days in the last 7 · ⭐ total) for both children, once the first mission is done.
+- **Game review**: while Stockfish analyses, the board replays the game move by move with a progress bar instead of a bare percentage.
+- **Parent dashboard**: proper "Restore from backup" button; reminder that progress lives on the device.
+- **Content**: 4× the generated positions (see Remaining limitations); `tools/gen/gen_bank.py` now takes `SCALE`, `SEED` and `OUT`; new `tools/merge_bank.js`. Offline cache bumped to `academy-v2`.
+- Tests: node suite **11,288 passed, 0 failed** (now covers the streak logic and every new position); browser smoke **45 passed, 0 failed**.
+
+## 6. Deploy
 
 Netlify publishes `main` automatically. This upgrade is on branch `chess-academy` as a pull request; merging it deploys `/academy/` and the two new links.
