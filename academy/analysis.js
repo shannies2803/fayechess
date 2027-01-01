@@ -166,8 +166,9 @@ async function analyseGame(game, opt){
   opt = opt || {}; const S = T.stage('Game review', { back: opt.back || (() => gamesScreen()), activity: 'analysis' }); S.board.opt.frozen = true; S.board.setFlip(game.color === 'b');
   const parsed = R.parsePgn(game.pgn)[0]; S.board.load(parsed.headers.FEN || undefined);
   if (!game.analysed){
-    T.say('Analysing with Stockfish on this device\u2026 <span id="anP">0%</span>'); T.ctl([]);
-    try { await analyseStored(game, (i, n) => { const p = $('#anP'); if (p) p.textContent = Math.round(100 * i / n) + '%'; }); } catch(e){ T.say('The engine could not analyse this game here: ' + esc(e.message), 'oops'); return; }
+    T.say('Analysing with Stockfish on this device\u2026 <span id="anP">0%</span><div class="anbar"><i id="anBar"></i></div><span class="tiny">Watch the game replay while the engine thinks. Every move gets checked.</span>'); T.ctl([]);
+    const fensAll = [parsed.headers.FEN || new R.Chess().fen()].concat(parsed.moves.map(m => m.fen));
+    try { await analyseStored(game, (i, n) => { const p = $('#anP'); if (p) p.textContent = Math.round(100 * i / n) + '%'; const b = $('#anBar'); if (b) b.style.width = Math.round(100 * i / n) + '%'; if (!STAGE_GONE(S) && fensAll[i]){ S.board.load(fensAll[i]); if (i > 0){ S.board.last = { from: parsed.moves[i - 1].uci.slice(0, 2), to: parsed.moves[i - 1].uci.slice(2, 4) }; S.board.render(); } T.prog(i ? Math.ceil(i / 2) + (i % 2 ? '. ' : '\u2026 ') + parsed.moves[i - 1].san : 'Start'); } }); } catch(e){ T.say('The engine could not analyse this game here: ' + esc(e.message), 'oops'); return; }
     if (STAGE_GONE(S)) return;
   }
   showReview(game, S, opt);

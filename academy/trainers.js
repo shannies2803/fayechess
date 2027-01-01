@@ -72,6 +72,7 @@ function movePuzzle(p){
     else say('The answer was <b>' + esc(line ? R.sanOfUci(new R.Chess(p.fen), line[0]) : (Array.isArray(p.accept) && p.accept[0] ? R.sanOfUci(new R.Chess(p.fen), p.accept[0]) : '\u2026')) + '</b>. ' + (p.why ? esc(p.why) : ''), 'oops');
     if (p.skill) C.record(p.skill, firstTry, !!(p.assist && (p.assist.hl && p.assist.hl.length || p.assist.dots)), { kind: p.kind || 'train', key: p.key });
     if (p.key) C.markSeen(p.key); C.bump(firstTry);
+    if (p.onResult) p.onResult(firstTry, { tries });
     ctl([{ html: 'Next \u25B8', cls: 'go', on: () => p.onDone(firstTry, { tries }) }]);
   }
 }
@@ -283,8 +284,10 @@ function tacticsSession(opt){
     if (p.kind === 'li'){
       const line = liLineUci(p); const sk = opt.skillFor ? opt.skillFor(p) : (THEME_SKILL[p.themes.find(t => THEME_SKILL[t]) || p.theme] || 'tac.double');
       const predict = opt.predict !== false && line.length >= 3;
-      side('<div class="meta"><b>' + esc(p.theme) + '</b>' + (p.themes.length ? '<br><span class="tiny">' + esc(p.themes.join(', ')) + '</span>' : '') + '<br><span class="tiny">Puzzle rating ' + p.rating + '</span></div>');
-      movePuzzle({ fen: p.fen, line, accept: [line[0]].concat(p.alt ? [p.alt] : []), prompt: predict ? 'Find the best move. Then you will be asked for the opponent\u2019s <b>strongest reply</b>.' : null, altCheck: (u, g) => altCheckEngine(p.fen, u), skill: sk, key: p.key, kind: opt.kind, onDone: ok => { updateRating(p.rating, ok); onDone(ok); }, onWrong: () => {} , showAnswer: true });
+      const toMove = p.fen.split(' ')[1] === 'w' ? '\u26AA White to move' : '\u26AB Black to move';
+      const reveal = () => side('<div class="meta"><b>' + toMove + '</b><br><b>' + esc(p.theme) + '</b>' + (p.themes.length ? '<br><span class="tiny">' + esc(p.themes.join(', ')) + '</span>' : '') + '<br><span class="tiny">Puzzle rating ' + p.rating + '</span></div>');
+      side('<div class="meta"><b>' + toMove + '</b><br><span class="tiny">Theme hidden \u2014 in a tournament nobody tells you what to look for.</span></div>');
+      movePuzzle({ fen: p.fen, line, accept: [line[0]].concat(p.alt ? [p.alt] : []), prompt: (predict ? 'Find the best move. Then you will be asked for the opponent\u2019s <b>strongest reply</b>.' : toMove + '. Find the best move.'), altCheck: (u, g) => altCheckEngine(p.fen, u), skill: sk, key: p.key, kind: opt.kind, onResult: reveal, onDone: ok => { updateRating(p.rating, ok); onDone(ok); }, onWrong: () => {} , showAnswer: true });
       if (predict){ // intercept after first move: ask to predict the reply before it is played
         const orig = S.board.opt.onMove; S.board.opt.onMove = async m => {
           const first = m.uci === line[0] || m.uci.slice(0, 4) === line[0].slice(0, 4);
@@ -295,7 +298,7 @@ function tacticsSession(opt){
           S.board.opt.onMove = m2 => { const ok = m2.uci === reply || m2.uci.slice(0, 4) === reply.slice(0, 4); if (!ok){ S.board.undo(); say('That is not the toughest defence. The opponent would rather play <b>' + esc(R.sanOfUci(new R.Chess(S.board.g.fen()), reply)) + '</b>.', 'oops'); S.board.playUci(reply); C.record('calc.2', false, false, { kind: opt.kind }); } else { say('<b>Right, that is the best defence.</b> Now finish it.', 'win'); C.record('calc.2', true, false, { kind: opt.kind }); }
             // continue the line from ply 2 with the generic runner
             S.board.opt.onMove = async m3 => { const idx = 2; const rest = line.slice(idx); const ok3 = m3.uci === rest[0] || m3.uci.slice(0, 4) === rest[0].slice(0, 4); if (!ok3){ S.board.undo(); say('Not that. Look for the forcing move.', 'oops'); return; } for (let k = 1; k < rest.length; k++){ await sleep(350); S.board.playUci(rest[k]); if (k + 1 < rest.length){ say('Keep going.'); await new Promise(res => { S.board.opt.onMove = m4 => { const okk = m4.uci === rest[k + 1] || m4.uci.slice(0, 4) === rest[k + 1].slice(0, 4); if (!okk){ S.board.undo(); say('Not that one.', 'oops'); return; } res(); }; }); k++; } }
-              S.board.opt.onMove = null; S.board.opt.frozen = true; say('<b>' + pick(PRAISE) + '</b> Line complete.', 'win'); confetti(); C.record(sk, true, false, { kind: opt.kind, key: p.key }); C.markSeen(p.key); C.bump(true); updateRating(p.rating, true); ctl([{ html: 'Next \u25B8', cls: 'go', on: () => onDone(true) }]); };
+              S.board.opt.onMove = null; S.board.opt.frozen = true; say('<b>' + pick(PRAISE) + '</b> Line complete.', 'win'); confetti(); reveal(); C.record(sk, true, false, { kind: opt.kind, key: p.key }); C.markSeen(p.key); C.bump(true); updateRating(p.rating, true); ctl([{ html: 'Next \u25B8', cls: 'go', on: () => onDone(true) }]); };
           };
         };
       }

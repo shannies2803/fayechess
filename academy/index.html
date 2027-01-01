@@ -64,6 +64,7 @@ label{display:block;margin:6px 0;font-size:16px}
 .pill.go small{color:#EAF9F0}
 .pill.small{flex:0 0 auto;min-height:0;padding:6px 12px;font-size:14px;background:var(--light)}
 .pill.small:empty{display:none}
+label.filepill{display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer;font-weight:600}
 .pill:disabled{opacity:.45;cursor:default}
 .pill:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .note{margin-top:6px;font-size:16px}
@@ -78,6 +79,10 @@ label{display:block;margin:6px 0;font-size:16px}
 .mission{display:block;width:100%;background:var(--coral);color:#fff;border-radius:22px;padding:18px 20px;font-size:22px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:left;margin-bottom:12px}
 .mission small{display:block;font-size:14px;font-weight:500;opacity:.95;margin-top:4px}
 .mission.done{background:var(--leaf)}
+.streak{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.streak span{background:var(--paper);border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:var(--shadow)}
+.anbar{height:12px;background:var(--pip);border-radius:8px;overflow:hidden;margin:8px 0}
+.anbar i{display:block;height:100%;width:0;background:var(--leaf);transition:width .3s}
 .mission:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
 .tile{background:var(--paper);border-radius:18px;padding:12px;box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}

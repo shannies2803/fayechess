@@ -70,4 +70,10 @@ const L = legalUci(g); let allLegal = true; for (const st of Object.keys(C.STYLE
 ok(allLegal, 'styled choice always legal'); const strong = new Set(); for (let i = 0; i < 40; i++) strong.add(C.chooseStyled(g, lines, 'tournament', 2200)); ok(strong.size <= 2, 'a strong opponent sticks to the top moves (' + strong.size + ' distinct)'); const weak = new Set(); for (let i = 0; i < 60; i++) weak.add(C.chooseStyled(g, lines, 'beginner', 600)); ok(weak.size >= 3, 'a beginner varies plausibly (' + weak.size + ' distinct)');
 // 7. missions
 const m = C.missionToday(); ok(!m.done, 'mission starts undone'); C.MISSION.faye.forEach(p => C.missionDone(p.id, { right: 1, n: 1 })); ok(C.missionToday().done && C.missionStreakInfo().last7 === 1, 'mission completes when all parts are done');
+ok(C.missionStreakInfo().streak === 1, 'streak counts today');
+{ const k = C.kid(); const key = d => { const x = new Date(); x.setDate(x.getDate() - d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  k.missions[key(1)] = { done: true, parts: {} }; k.missions[key(2)] = { done: true, parts: {} }; ok(C.missionStreakInfo().streak === 3, 'streak counts consecutive days back from today');
+  delete k.missions[key(1)]; ok(C.missionStreakInfo().streak === 1 && C.missionStreakInfo().total === 2, 'a missed day breaks the streak');
+  delete k.missions[C.today ? C.today() : key(0)]; delete k.missions[key(0)]; ok(C.missionStreakInfo().streak === 0, 'no mission today or yesterday means no streak');
+  k.missions[key(1)] = { done: true, parts: {} }; ok(C.missionStreakInfo().streak === 2, 'yesterday\u2019s mission keeps the streak alive until today is done'); }
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

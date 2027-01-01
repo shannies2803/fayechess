@@ -313,7 +313,7 @@ const MISSION = {
 };
 function missionToday(){ const k = kid(); return k.missions[today()] || (k.missions[today()] = { parts: {}, done: false, seconds: 0 }); }
 function missionDone(partId, stats){ const m = missionToday(); m.parts[partId] = Object.assign({ at: Date.now() }, stats || {}); const all = MISSION[who()].every(p => m.parts[p.id]); if (all && !m.done){ m.done = true; m.finished = today(); } save(); return all; }
-function missionStreakInfo(){ const k = kid(); const days = Object.keys(k.missions).filter(d => k.missions[d].done).sort(); return { total: days.length, last7: days.filter(d => daysBetween(d, today()) < 7).length }; }
+function missionStreakInfo(){ const k = kid(); const days = Object.keys(k.missions).filter(d => k.missions[d].done).sort(); const set = new Set(days); let streak = 0; let gap = set.has(today()) ? 0 : 1; while (true){ const d = new Date(today() + 'T00:00:00'); d.setDate(d.getDate() - streak - gap); const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (!set.has(key)) break; streak++; } return { total: days.length, last7: days.filter(d => daysBetween(d, today()) < 7).length, streak }; }
 
 /* ---------- bootcamp ---------- */
 function bootcamp(){

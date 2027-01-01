@@ -5,9 +5,11 @@ random slips), then labelled by exact rules (attacks, defenders, legality) and
 confirmed by Stockfish where a judgement of 'safe' or 'best' is needed.
 Output: bank.json  (consumed by tools/pack_bank.js -> academy/data/bank.js)
 """
-import chess, chess.engine, json, random, sys, time, collections
+import chess, chess.engine, json, random, sys, time, collections, os
 
-random.seed(20270301)
+# SCALE multiplies every bank limit and the number of harvested games; SEED gives a fresh, non-overlapping batch.
+SCALE = float(os.environ.get('SCALE', '1'))
+random.seed(int(os.environ.get('SEED', '20270301')))
 ENGINE = ['node', 'node_modules/stockfish/bin/stockfish-19-lite-single.js']
 eng = chess.engine.SimpleEngine.popen_uci(ENGINE)
 VAL = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
@@ -106,17 +108,17 @@ def harvest(n_games, elo, slip):
     return pos
 
 log('harvesting beginner games')
-BEG = harvest(70, 1320, 0.22)
+BEG = harvest(int(70 * SCALE), 1320, 0.22)
 log('beginner positions', len(BEG))
 log('harvesting club games')
-CLUB = harvest(40, 1700, 0.08)
+CLUB = harvest(int(40 * SCALE), 1700, 0.08)
 log('club positions', len(CLUB))
 
 bank = collections.defaultdict(list)
 seen = set()
 
 def add(key, item, limit):
-    if len(bank[key]) >= limit: return False
+    if len(bank[key]) >= int(limit * SCALE): return False
     sig = (key, item['fen'])
     if sig in seen: return False
     seen.add(sig)
@@ -134,7 +136,7 @@ for b, mv, last, ply in BEG:
     lastuci = last.uci() if last else None
 
     # Q1 king safe?  (check / mate threat / safe)
-    if len(bank['q1']) < 120:
+    if len(bank['q1']) < int(120 * SCALE):
         checkers = [chess.square_name(s) for s in b.checkers()]
         threat = opponent_mate_threat(b)
         if checkers:
@@ -148,7 +150,7 @@ for b, mv, last, ply in BEG:
                        'why': 'No check and no mate threat. Your king is safe for now.'}, 120)
 
     # Q2 what did the last move threaten?  (pieces newly attacked for profit by the moved piece)
-    if last is not None and len(bank['q2']) < 120:
+    if last is not None and len(bank['q2']) < int(120 * SCALE):
         moved_to = last.to_square
         if b.piece_at(moved_to) and b.piece_at(moved_to).color != us:
             now_h = set(hanging_pieces(b, us))
@@ -167,7 +169,7 @@ for b, mv, last, ply in BEG:
                            'why': 'That move threatens nothing of yours. You are free to make your own plan.'}, 120)
 
     # Q3 are any of my pieces under attack?  (tap every piece that can be taken for free / cheaply)
-    if len(bank['q3']) < 140:
+    if len(bank['q3']) < int(140 * SCALE):
         h = hanging_pieces(b, us)
         att = attacked_pieces(b, us)
         if h and len(h) <= 3:
@@ -178,7 +180,7 @@ for b, mv, last, ply in BEG:
                        'why': 'Nothing is hanging. Pieces that are attacked are all defended by something cheaper or equal.'}, 140)
 
     # Q4 is the square I want to move to safe?  (a tempting move checked by exact rules + engine)
-    if len(bank['q4']) < 140 and not b.is_check():
+    if len(bank['q4']) < int(140 * SCALE) and not b.is_check():
         cands = []
         for m in b.legal_moves:
             if b.is_capture(m): continue
@@ -204,7 +206,7 @@ for b, mv, last, ply in BEG:
                            'why': 'Safe: nobody can take it for a profit on ' + chess.square_name(m.to_square) + '.'}, 140)
 
     # Q5 can I capture something safely?
-    if len(bank['q5']) < 140 and not b.is_check():
+    if len(bank['q5']) < int(140 * SCALE) and not b.is_check():
         caps = [m for m in b.legal_moves if b.is_capture(m)]
         if caps:
             best = cp(b, 10)[0][0]
@@ -255,7 +257,7 @@ log('l1', len(bank['l1']))
 
 # L2: capture an undefended piece (exactly one free capture, no other capture as good)
 for b, mv, last, ply in BEG:
-    if len(bank['l2']) >= 100: break
+    if len(bank['l2']) >= int(100 * SCALE): break
     if b.is_check() or b.is_game_over(): continue
     us = b.turn
     free = []
@@ -274,7 +276,7 @@ log('l2', len(bank['l2']))
 
 # L3: rescue a piece under attack (exactly one hanging piece; accept every move that makes it safe without losing elsewhere)
 for b, mv, last, ply in BEG:
-    if len(bank['l3']) >= 100: break
+    if len(bank['l3']) >= int(100 * SCALE): break
     if b.is_check() or b.is_game_over(): continue
     us = b.turn
     h = hanging_pieces(b, us)
@@ -300,7 +302,7 @@ log('l3', len(bank['l3']))
 
 # L5: protect the king — get out of check without losing material (accept all moves within 80cp of best)
 for b, mv, last, ply in BEG:
-    if len(bank['l5']) >= 100: break
+    if len(bank['l5']) >= int(100 * SCALE): break
     if not b.is_check() or b.is_game_over(): continue
     legal = list(b.legal_moves)
     if len(legal) < 2: continue
@@ -318,7 +320,7 @@ log('l5', len(bank['l5']))
 
 # L6: mate in one (all mating moves accepted)
 for b, mv, last, ply in BEG + CLUB:
-    if len(bank['l6']) >= 160: break
+    if len(bank['l6']) >= int(160 * SCALE): break
     if b.is_game_over(): continue
     ms = mate_in_one_moves(b)
     if ms and len(ms) <= 3 and piece_count(b) <= 16:
@@ -332,7 +334,7 @@ for b, mv, last, ply in CLUB:
     top = cp(b, 13, multipv=3)
     best_v, best_m, best_mate = top[0]
     # trap: a capture that wins material at first sight but loses to the engine's reply
-    if len(bank['trap']) < 80:
+    if len(bank['trap']) < int(80 * SCALE):
         for m in b.legal_moves:
             if not b.is_capture(m): continue
             vict = b.piece_at(m.to_square)
@@ -352,7 +354,7 @@ for b, mv, last, ply in CLUB:
                              'why': san(b, m) + ' looks like it wins the ' + chess.piece_name(vict.piece_type) + ', but after ' + ' '.join(refute[:2]) + ' it backfires.'}, 80)
                 break
     # no tactic: every check and capture is clearly worse than the best quiet move, and the position is roughly level
-    if len(bank['notactic']) < 80 and abs(best_v) < 120 and not b.is_capture(best_m) and not b.gives_check(best_m):
+    if len(bank['notactic']) < int(80 * SCALE) and abs(best_v) < 120 and not b.is_capture(best_m) and not b.gives_check(best_m):
         forcing = [m for m in b.legal_moves if b.is_capture(m) or b.gives_check(m)]
         if forcing and len(forcing) >= 2:
             worst_ok = True
@@ -365,7 +367,7 @@ for b, mv, last, ply in CLUB:
                                  'bestSan': san(b, best_m), 'forcing': [m.uci() for m in forcing],
                                  'why': 'No tactic here: every check and capture loses ground. The right answer is a calm improving move such as ' + san(b, best_m) + '.'}, 80)
     # defensive: the opponent has a real threat (passing would cost >= 250), best move is quiet and holds
-    if len(bank['defend']) < 80 and not b.is_capture(best_m) and not b.gives_check(best_m) and best_v > -150:
+    if len(bank['defend']) < int(80 * SCALE) and not b.is_capture(best_m) and not b.gives_check(best_m) and best_v > -150:
         bn = b.copy(stack=False); bn.push(chess.Move.null())
         pass_v = -cp(bn, 10)[0][0]
         if best_v - pass_v >= 250:
@@ -393,6 +395,6 @@ for line in OPEN_LINES:
                      'why': 'Develop a piece toward the centre or claim the centre with a pawn. Early queen trips and edge pawns waste time.'}, 40)
 log('open', len(bank['open']))
 
-json.dump(bank, open('bank.json', 'w'))
+json.dump(bank, open(os.environ.get('OUT', 'bank.json'), 'w'))
 log('wrote bank.json', {k: len(v) for k, v in bank.items()})
 eng.quit()
