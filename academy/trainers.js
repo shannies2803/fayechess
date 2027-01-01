@@ -371,7 +371,7 @@ function endgameMenu(opt){
   const list = B().endgames.filter(e => e.who === who && (!opt.ids || opt.ids.includes(e.id)) && e.verified);
   for (const e of list){
     const st = C.kid().skills['eg:' + e.id]; const won = st && st.attempts.some(a => a.ok);
-    const d = document.createElement('button'); d.className = 'world' + (won ? ' done' : ''); d.innerHTML = '<span class="emoji">' + ({ mate: '\u{1F3AF}', win: '\u{1F3C6}', draw: '\u{1F6E1}', 'draw-ok-win': '\u{1F9D0}' }[e.goal]) + '</span><span class="t"><b>' + esc(e.name) + '</b><small>' + ({ mate: 'Checkmate within ' + e.par + ' moves', win: 'Win within ' + e.par + ' moves', draw: 'Hold the draw for ' + e.par + ' moves', 'draw-ok-win': 'Try to promote' }[e.goal]) + (won ? ' \u00B7 done \u2713' : '') + '</small></span>';
+    const d = document.createElement('button'); d.className = 'world' + (won ? ' done' : ''); d.innerHTML = '<span class="emoji">' + ({ mate: '\u{1F3AF}', win: '\u{1F3C6}', draw: '\u{1F6E1}', 'draw-ok-win': '\u{1F9D0}' }[e.goal]) + '</span><span class="t"><b>' + esc(e.name) + '</b><small>' + ({ mate: 'Checkmate within ' + e.par + (e.par === 1 ? ' move' : ' moves'), win: 'Win within ' + e.par + (e.par === 1 ? ' move' : ' moves'), draw: 'Hold the draw for ' + e.par + (e.par === 1 ? ' move' : ' moves'), 'draw-ok-win': 'Try to promote' }[e.goal]) + (won ? ' \u00B7 done \u2713' : '') + '</small></span>';
     d.onclick = () => endgamePlay(e, opt); $('#eList').appendChild(d);
   }
 }
@@ -380,7 +380,7 @@ function endgamePlay(e, opt){
   const S = stage(e.name, { back: () => endgameMenu(opt), activity: 'endgame' }); const g0 = new R.Chess(e.fen); const us = g0.turn;
   S.board.opt.frozen = false; S.board.opt.dots = C.who() === 'faye'; S.board.setFlip(us === 'b'); S.board.load(e.fen);
   let moves = 0, over = false; const start = Date.now();
-  say('<b>' + esc(e.tip) + '</b>'); side('<div class="meta"><b>Goal:</b> ' + ({ mate: 'checkmate', win: 'win', draw: 'hold the draw', 'draw-ok-win': 'promote if you can' }[e.goal]) + '<br><span class="tiny">Par: ' + e.par + ' moves</span><br><span id="egMoves">Moves: 0</span></div>');
+  say('<b>' + esc(e.tip) + '</b>'); side('<div class="meta"><b>Goal:</b> ' + ({ mate: 'checkmate', win: 'win', draw: 'hold the draw', 'draw-ok-win': 'promote if you can' }[e.goal]) + '<br><span class="tiny">Par: ' + e.par + (e.par === 1 ? ' move' : ' moves') + '</span><br><span id="egMoves">Moves: 0</span></div>');
   const sk = endgameSkill(e); const key = 'eg:' + e.id;
   const finish = (ok, msg) => { if (over) return; over = true; S.board.opt.onMove = null; S.board.opt.frozen = true; say(msg, ok ? 'win' : 'oops'); if (ok) confetti(); C.record(sk, ok, false, { kind: 'train', key }); C.skill(key); C.record(key, ok, false, { kind: 'train' }); C.bump(ok); if (ok && opt.onWin) opt.onWin(e); ctl([{ html: 'Again', on: () => endgamePlay(e, opt) }, { html: 'Back', cls: 'go', on: () => endgameMenu(opt) }]); };
   const check = () => {

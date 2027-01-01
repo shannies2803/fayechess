@@ -37,7 +37,7 @@ Also: Chess Kingdom (10 levels, each with a scripted visual demo, guided practic
 
 ## 4. Remaining limitations (honest list)
 
-- **Content volume** (after round 2): 2,640 blunder positions, ~1,500 Kingdom positions, 960 Philip special positions (traps / no-tactic / defence), 23 endgames, 3,190 Lichess lines. Enough for several months. To add more: `SCALE=3 SEED=<new> OUT=bank3.json python3 -I tools/gen/gen_bank.py` then `node tools/merge_bank.js bank3.json` (unseen positions only are added; the test suite re-verifies every item).
+- **Content volume** (after round 2): 2,640 blunder positions, ~1,500 Kingdom positions, 960 Philip special positions (traps / no-tactic / defence), 37 endgames, 3,190 Lichess lines. Enough for several months. To add more: `SCALE=3 SEED=<new> OUT=bank3.json python3 -I tools/gen/gen_bank.py` then `node tools/merge_bank.js bank3.json` (unseen positions only are added; the test suite re-verifies every item).
 - **Analysis depth** is tuned for an iPad (depth 11–13, lite network): a 40-move game takes roughly a minute; it runs in a worker and the page stays usable, but the review screen waits for it.
 - **Imports**: Chess.com and Lichess are fetched client-side from their public APIs (username needed; private/anonymous games cannot be fetched). Pasted PGN works for anything else.
 - **Readiness** is a rule-of-thumb from evidence, not a prediction; internal estimates are explicitly not ratings.
@@ -54,6 +54,12 @@ Also: Chess Kingdom (10 levels, each with a scripted visual demo, guided practic
 - **Content**: 4× the generated positions (see Remaining limitations); `tools/gen/gen_bank.py` now takes `SCALE`, `SEED` and `OUT`; new `tools/merge_bank.js`. Offline cache bumped to `academy-v2`.
 - Tests: node suite **11,288 passed, 0 failed** (now covers the streak logic and every new position); browser smoke **45 passed, 0 failed**.
 
-## 6. Deploy
+## 6. Round 3 (1 Jan 2027, evening)
+
+- **Endgame Academy**: 23 → 37 endgames, all engine-verified. Faye: queen and rook mate-in-one, ladder mate, a third stalemate trap, promote the 7th-rank pawn, two split pawns. Philip: opposition as Black, rook-pawn corner draw, connected and protected passed pawns, converting two pawns up, two-bishops mate, queen vs rook pawn with the king close, back-rank defender counting.
+- Generator `tools/gen/gen_endgames.py` takes `OUT`; the wrong-bishop draw was left out because the lite engine does not score it as a draw at depth 22.
+- Tests: node **11,302 passed**, browser smoke **45 passed**.
+
+## 7. Deploy
 
 Netlify publishes `main` automatically. This upgrade is on branch `chess-academy` as a pull request; merging it deploys `/academy/` and the two new links.
